@@ -314,7 +314,7 @@ function demo() {
 // ---------- تشغيل ----------
 db.load(); navigator.storage?.persist?.();
 // ربط المساعد برابط واحد: ‎#pair=<رابط الخادم>|<الرمز>
-{ const m = location.hash.match(/pair=([^|]+)\|?(.*)$/); if (m) { const st = get().settings; st.apiUrl = decodeURIComponent(m[1]); st.token = decodeURIComponent(m[2] || ''); save(); history.replaceState(null, '', location.pathname); setTimeout(() => toast('تم ربط المساعد الذكي ✓'), 500); } }
+{ const hs = decodeURIComponent(location.hash); const m = hs.match(/pair=(https?:\/\/[^|&\s]+)(?:[|&]t(?:oken)?=?|\|)?([A-Za-z0-9]*)/); if (m) { const st = get().settings; st.apiUrl = m[1].replace(/\/+$/, ''); st.token = m[2] || ''; save(); history.replaceState(null, '', location.pathname); setTimeout(() => toast('تم ربط المساعد الذكي ✓'), 500); } }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 render();
 const ping = async () => { const o = online; online = await api.health(); if (o !== online && tab === 'home') render(); };
