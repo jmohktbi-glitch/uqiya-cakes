@@ -20,7 +20,17 @@ function render() {
   root.querySelectorAll('nav button').forEach((b) => (b.onclick = () => { tab = b.dataset.t; buzz(); render(); }));
   const m = $('#main'); ({ home: vHome, orders: vOrders, cakes: vCakes, pantry: vPantry, money: vMoney })[tab](m);
 }
-const header = (t, s = '') => `<h1>${t}</h1>${s ? `<p class="sub">${s}</p>` : ''}`;
+// كشيدة خفيفة للعناوين: ـ واحدة في أطول كلمة، بعد حرف يتصل بما بعده
+const JOIN = 'بتثجحخسشصضطظعغفقكلمنهيئ';
+function kashida(t) {
+  const words = t.split(' '); let best = -1;
+  words.forEach((w, i) => { if (w.replace(/^ال/, '').length >= 3 && (best < 0 || w.length > words[best].length)) best = i; });
+  if (best < 0) return t;
+  const w = words[best], pre = w.startsWith('ال') ? 2 : 0, mid = pre + Math.floor((w.length - pre) / 2);
+  for (const k of [mid, mid - 1, mid + 1, mid - 2]) if (k > pre && k < w.length - 1 && JOIN.includes(w[k]) && /[\u0621-\u064A]/.test(w[k + 1])) { words[best] = w.slice(0, k + 1) + 'ـ' + w.slice(k + 1); break; }
+  return words.join(' ');
+}
+const header = (t, s = '') => `<h1>${kashida(t)}</h1>${s ? `<p class="sub">${s}</p>` : ''}`;
 const empty = (e, t, s) => `<div class="empty"><div class="e">${e}</div><b>${t}</b><p>${s}</p></div>`;
 
 // ---------- حسابات مشتركة ----------

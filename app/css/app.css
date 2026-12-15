@@ -1,3 +1,6 @@
+@font-face{font-family:'Thmanyah Sans';src:url(../fonts/thmanyahsans-Regular.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Thmanyah Sans';src:url(../fonts/thmanyahsans-Medium.woff2) format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:'Thmanyah Sans';src:url(../fonts/thmanyahsans-Bold.woff2) format('woff2');font-weight:700;font-display:swap}
 /* نظام تصميم أبل: لون واحد #0066cc، أزرار بيضاوية، بدون ظلال، خطوط 400/600/700 */
 :root{
   --primary:#0066cc; --focus:#0071e3; --ink:#1d1d1f; --muted:#7a7a7a;
@@ -9,7 +12,7 @@
 @media (prefers-color-scheme:dark){:root{--ink:#f5f5f7;--canvas:#000;--parch:#1c1c1e;--hair:#38383a;--soft:#2c2c2e;--primary:#2997ff;--muted:#98989d}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--canvas);color:var(--ink);
-  font:400 17px/1.5 -apple-system,"SF Pro Text","SF Arabic","Geeza Pro",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  font:400 17px/1.5 "Thmanyah Sans",-apple-system,"SF Arabic",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 body{overscroll-behavior-y:none;touch-action:manipulation}
 #app{height:100%;display:flex;flex-direction:column}
 main{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:calc(var(--safe-t) + 8px) var(--sp) 110px;scroll-behavior:smooth}
@@ -21,7 +24,7 @@ h2{font-size:22px;font-weight:700;margin:24px 0 8px}
 .row:last-child{border:0}.row .grow{flex:1;min-width:0}.row .t{font-weight:600}.row .s{color:var(--muted);font-size:14px}
 .num{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate;display:inline-block}
 .big{font-size:44px;font-weight:700;letter-spacing:-.02em}
-.btn{appearance:none;border:0;border-radius:var(--pill);background:var(--primary);color:#fff;font:600 17px inherit;font-family:inherit;padding:13px 22px;min-height:48px;cursor:pointer;display:inline-flex;gap:8px;align-items:center;justify-content:center}
+.btn{appearance:none;border:0;border-radius:var(--pill);background:var(--primary);color:#fff;font-weight:600;font-size:17px;font-family:inherit;padding:13px 22px;min-height:48px;cursor:pointer;display:inline-flex;gap:8px;align-items:center;justify-content:center}
 .btn:active{opacity:.8;transform:scale(.98)}.btn.block{width:100%}
 .btn.ghost{background:var(--parch);color:var(--primary)}.btn.danger{background:var(--danger)}.btn[disabled]{opacity:.4}
 .chip{display:inline-block;border-radius:var(--pill);padding:3px 11px;font-size:13px;font-weight:600;background:var(--soft);color:var(--ink)}
@@ -30,10 +33,10 @@ input,select,textarea{font:inherit;color:inherit;background:var(--parch);border:
 input:focus,select:focus,textarea:focus{outline:0;border-color:var(--focus)}
 label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
 .seg{display:flex;background:var(--parch);border-radius:var(--pill);padding:3px;gap:2px}
-.seg button{flex:1;border:0;background:none;border-radius:var(--pill);padding:9px;font:600 15px inherit;font-family:inherit;color:var(--ink)}
+.seg button{flex:1;border:0;background:none;border-radius:var(--pill);padding:9px;font-weight:600;font-size:15px;font-family:inherit;color:var(--ink)}
 .seg button.on{background:var(--canvas);color:var(--primary)}
 nav.tabs{position:fixed;inset-inline:0;bottom:0;display:flex;background:color-mix(in srgb,var(--canvas) 82%,transparent);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-top:1px solid var(--hair);padding:6px 4px calc(6px + var(--safe-b))}
-nav.tabs button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font:600 11px inherit;font-family:inherit;color:var(--muted);padding:4px 0}
+nav.tabs button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:600;font-size:11px;font-family:inherit;color:var(--muted);padding:4px 0}
 nav.tabs button svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 nav.tabs button.on{color:var(--primary)}
 .fab{position:fixed;inset-inline-start:20px;bottom:calc(84px + var(--safe-b));width:60px;height:60px;border-radius:50%;border:0;background:var(--primary);color:#fff;display:grid;place-items:center}
