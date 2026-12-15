@@ -13,7 +13,7 @@ for t in {1..6}; do
   for i in {1..30}; do URL=$(grep -oE "https://[a-z0-9-]+\.trycloudflare\.com" "$LOG/tunnel.log" | head -1); [ -n "$URL" ] && break; kill -0 $CF 2>/dev/null || break; sleep 1; done
   [ -n "$URL" ] && break; kill $CF 2>/dev/null; sleep $((t*20))  # Cloudflare يحد الطلبات؛ ننتظر ونعيد
 done
-PAIR="https://uqiya-cakes.vercel.app/#pair=$URL|$UQIYA_TOKEN"
+PAIR="https://uqiya-cakes.vercel.app/#pair=$URL&t=$UQIYA_TOKEN"
 echo "$PAIR" > "$LOG/pair-link.txt"; echo "$PAIR"
 osascript -e "display notification \"رابط الربط في ~/Library/Logs/uqiya/pair-link.txt\" with title \"أوقية الكعك: المساعد شغّال\"" 2>/dev/null
 wait
