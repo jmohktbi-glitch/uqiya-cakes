@@ -1,0 +1,2 @@
+{ "name": "uqiya-cakes", "version": "0.1.0", "private": true, "type": "module",
+  "scripts": { "server": "node server/server.js", "app": "npx --yes serve app -l 5173", "tunnel": "cloudflared tunnel --url http://localhost:8787" } }
