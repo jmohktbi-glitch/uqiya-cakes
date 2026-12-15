@@ -56,3 +56,9 @@ nav.tabs button.on{color:var(--primary)}
 .pill-row .chip{white-space:nowrap;padding:8px 14px;font-size:15px}.pill-row .chip.sel{background:var(--primary);color:#fff}
 .spin{width:22px;height:22px;border:3px solid var(--hair);border-top-color:var(--primary);border-radius:50%;animation:sp .8s linear infinite;display:inline-block}@keyframes sp{to{transform:rotate(360deg)}}
 .ptr{text-align:center;color:var(--muted);height:0;overflow:hidden;font-size:14px}
+/* منع التحريك يمين ويسار داخل الورقة */
+html,body,main{overflow-x:hidden}
+.sheet{overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;max-width:100vw}
+.sheet *{min-width:0;max-width:100%}
+.sheet input,.sheet select,.sheet textarea{width:100%}
+input[type=date],input[type=datetime-local],input[type=time]{-webkit-appearance:none;appearance:none;display:block}
