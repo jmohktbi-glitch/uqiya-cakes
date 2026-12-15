@@ -6,7 +6,7 @@ import { $, h, toast, sheet, swipeRow, ico, buzz } from './ui.js';
 import * as T from './timers.js';
 
 const S = () => get();
-const TABS = [['home', 'اليوم', ico.home], ['orders', 'الطلبات', ico.orders], ['cakes', 'الكيكات', ico.cake], ['pantry', 'المخزن', ico.pantry], ['money', 'المحفظة', ico.money]];
+const TABS = [['home', 'اليوم', ico.home], ['orders', 'الطلبات', ico.orders], ['cakes', 'الكيكات', ico.cake], ['pantry', 'المخزن', ico.pantry], ['money', 'الدفتر', ico.money]];
 const STATUS = [['new', 'جديد', 'blue'], ['confirmed', 'مؤكد', 'blue'], ['deposit', 'عربون', 'warn'], ['paid', 'مدفوع', 'ok'], ['delivered', 'تم التسليم', 'ok']];
 const UNIT = { g: 'جم', ml: 'مل', pc: 'حبة' };
 let tab = 'home', online = false, filter = 'all';
@@ -37,13 +37,14 @@ function shortages() {
 function vHome(m) {
   const s = S(), bal = db.walletBalance(), up = upcoming().slice(0, 3), sh = shortages();
   m.innerHTML = header('أوقية الكعك', `<span class="chip ${online ? 'ok' : ''}">${online ? 'المساعد الذكي متصل' : 'المساعد الذكي غير متصل'}</span>`) +
-    `<div class="card"><div class="hint">رصيد محفظة الكعك</div><div class="big num">${E.fmt(bal)} <small style="font-size:20px">ر.س</small></div></div>
+    `<div class="card"><div class="hint">رصيد دفتر الكعك</div><div class="big num">${E.fmt(bal)} <small style="font-size:20px">ر.س</small></div></div>
     <div style="display:flex;gap:10px"><button class="btn block" id="nOrder">طلب جديد</button><button class="btn ghost block" id="nInv">صوّري فاتورة</button></div>
+    ${(s.alerts || []).length ? `<h2>تنبيهات الربح</h2><div class="card">${s.alerts.map((x) => `<div class="row"><div class="grow">⚠️ ${esc(x.text)}</div></div>`).join('')}<button class="btn ghost block" id="clrA">تمام، فهمت</button></div>` : ''}
     <h2>المؤقتات</h2><div id="tm"></div><button class="btn ghost block" id="nTimer">${ico.timer} مؤقت خبز جديد</button>
     <h2>الطلبات القادمة</h2>${up.length ? up.map((o) => orderRow(o)).join('') : empty('🎂', 'ما في طلبات', 'اضغطي «طلب جديد» أو الصقي رسالة العميل')}
     ${sh.length ? `<h2>ناقص عندك</h2><div class="card">${sh.map((x) => `<div class="row"><div class="grow t">${esc(x.p.name)}</div><span class="chip bad num">${E.fmt(x.lack)} ${UNIT[x.p.unit]}</span></div>`).join('')}</div>` : ''}`;
   $('#nOrder').onclick = () => orderSheet(); $('#nInv').onclick = () => { tab = 'pantry'; render(); setTimeout(() => $('#invBtn')?.click(), 50); };
-  bindOrderRows(m); $('#nTimer').onclick = () => timerSheet(); drawTimers(m);
+  $('#clrA')?.addEventListener('click', () => { S().alerts = []; save(); render(); }); bindOrderRows(m); $('#nTimer').onclick = () => timerSheet(); drawTimers(m);
 }
 function drawTimers(m) {
   const box = $('#tm', m); if (!box) return;
@@ -142,7 +143,7 @@ function orderSheet(o) {
 function vCakes(m) {
   const s = S();
   m.innerHTML = header('الكيكات', 'كل كيكة بمقاس أساسي بالسنتيمتر وبالجرام — والتطبيق يكبّر ويصغّر') +
-    (s.recipes.length ? s.recipes.map((r) => { const c = E.costCake(r, s.pantry, s.settings); return `<div class="card" data-r="${r.id}"><div class="row" style="border:0;padding:0"><div class="grow"><div class="t">${esc(r.name)}</div><div class="s">${shapeName[r.shape]} ${r.baseCm} سم · تكلفة <span class="num">${E.fmt(c.total)}</span>${c.hasMissing ? ' ⚠️' : ''}</div></div><button class="chip blue" data-calc="${r.id}" style="border:0">احسبي</button></div></div>`; }).join('') : empty('🍰', 'ما أضفتي كيكات', 'أضيفي أول كيكة بمقاديرها بالجرام')) +
+    (s.recipes.length ? s.recipes.map((r) => { const c = E.costCake(r, s.pantry, s.settings); return `<div class="card" data-r="${r.id}"><div class="row" style="border:0;padding:0"><div class="grow"><div class="t">${esc(r.name)}</div><div class="s">${shapeName[r.shape]} ${r.baseCm} سم · تكلفة <span class="num">${E.fmt(c.total)}</span>${c.hasMissing ? ' ⚠️' : ''}</div>${r.price ? (() => { const v = E.verdict(r.price, c.total, s.settings.targetMargin); return `<span class="chip ${v.tone}" style="margin-top:6px">ربح <span class="num">${Math.round(v.m)}%</span> · ${v.text}</span>`; })() : ''}</div><button class="chip blue" data-calc="${r.id}" style="border:0">احسبي</button></div></div>`; }).join('') : empty('🍰', 'ما أضفتي كيكات', 'أضيفي أول كيكة بمقاديرها بالجرام')) +
     `<button class="fab" id="add">${ico.plus}</button>`;
   $('#add').onclick = () => recipeSheet();
   m.querySelectorAll('[data-r]').forEach((c) => (c.onclick = () => recipeSheet(s.recipes.find((r) => r.id === c.dataset.r))));
@@ -185,6 +186,15 @@ function recipeSheet(r) {
   });
 }
 
+// ---------- تنبيه نزول الهامش بعد تغيّر الأسعار ----------
+const marginsSnapshot = () => Object.fromEntries(S().recipes.filter((r) => r.price).map((r) => [r.id, E.margin(r.price, E.costCake(r, S().pantry, S().settings).total)]));
+function marginAlerts(before) {
+  const s = S(), t = s.settings.targetMargin, now = marginsSnapshot();
+  const hits = s.recipes.filter((r) => r.id in now && r.id in before && now[r.id] < before[r.id] - 1 && now[r.id] < t);
+  s.alerts = hits.map((r) => ({ id: r.id, text: `«${r.name}»: الربح نزل من ${Math.round(before[r.id])}% إلى ${Math.round(now[r.id])}% بعد الأسعار الجديدة. السعر المقترح ${E.suggestPrice(E.costCake(r, s.pantry, s.settings).total, t)} ر.س` }));
+  save(); if (hits.length) setTimeout(() => toast(`⚠️ ${hits.length} كيكة نزل ربحها — شوفي «اليوم»`), 2600);
+}
+
 // ---------- المخزن + الفواتير ----------
 function vPantry(m) {
   const s = S(), sh = shortages();
@@ -215,12 +225,12 @@ function invoiceSheet(inv) {
   const sum = items.reduce((a, i) => a + i.n.total, 0), ok = !inv.total || Math.abs(sum - inv.total) < Math.max(1, inv.total * 0.03) || Math.abs(sum * 1.15 - inv.total) < Math.max(1, inv.total * 0.03);
   sheet(`<h2 style="margin-top:0">راجعي الفاتورة</h2><p class="sub">${esc(inv.store || '')} ${esc(inv.date || '')}</p>
     ${ok ? '' : `<p class="chip warn">مجموع الأصناف (${E.fmt(sum)}) ما يطابق الإجمالي (${E.fmt(inv.total)}) — راجعي الأرقام</p>`}
-    <div id="its"></div><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="wal" style="width:22px;min-height:22px" checked> اخصمي المواد المستهلكة من محفظة الكعك</label><br><button class="btn block" id="ok">اعتماد</button>`, (sh, close) => {
+    <div id="its"></div><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="wal" style="width:22px;min-height:22px" checked> اخصمي المواد المستهلكة من دفتر الكعك</label><br><button class="btn block" id="ok">اعتماد</button>`, (sh, close) => {
     const draw = () => ($('#its', sh).innerHTML = items.map((it, i) => `<div class="row"><input type="checkbox" data-k="${i}" ${it.keep ? 'checked' : ''} style="width:22px;min-height:22px"><div class="grow"><div class="t">${esc(it.name)}</div><div class="s"><u data-q="${i}" class="num">${E.fmt(it.n.baseQty)} ${UNIT[it.n.unit]}</u> · <span class="num">${E.fmt(it.n.total)} ر.س</span> <span class="hint">(اضغطي الكمية للتعديل)</span></div></div><button class="chip ${it.kind === 'equipment' ? 'warn' : 'ok'}" data-s="${i}" style="border:0">${it.kind === 'equipment' ? 'أداة ثابتة' : 'مستهلك'}</button></div>`).join(''));
     draw(); sh.addEventListener('click', (e) => { const t = e.target; if (t.dataset.s) { const it = items[t.dataset.s]; it.kind = it.kind === 'equipment' ? 'consumable' : 'equipment'; buzz(); draw(); } if (t.dataset.k) items[t.dataset.k].keep = t.checked;
       if (t.dataset.q) { const it = items[t.dataset.q], v = num(prompt('الكمية الإجمالية بال' + (it.n.unit === 'pc' ? 'حبة' : 'جرام/مل') + ':', it.n.baseQty)); if (v) { it.n.baseQty = v; it.n.costPer = it.n.total / v; draw(); } } });
     $('#ok', sh).onclick = () => {
-      const s = S(); let spent = 0;
+      const s = S(); let spent = 0; const before = marginsSnapshot();
       items.filter((i) => i.keep).forEach((it) => {
         if (it.kind === 'equipment') { s.equipment.push({ id: uid(), name: it.name, price: it.n.total, date: inv.date || today(), store: inv.store }); return; }
         const key = E.normAr(it.name); let p = s.pantry.find((x) => E.normAr(x.name) === key || E.normAr(x.name).includes(key) || key.includes(E.normAr(x.name)));
@@ -229,7 +239,7 @@ function invoiceSheet(inv) {
         spent += it.n.total;
       });
       if (spent && $('#wal', sh).checked) s.ledger.push({ id: uid(), date: inv.date || today(), type: 'out', amount: E.r2(spent), note: 'مشتريات ' + (inv.store || ''), ref: 'inv' });
-      s.invoices.push({ id: uid(), date: inv.date || today(), store: inv.store, total: inv.total, posted: true }); save(); close(); render(); toast('تحدّث المخزن'); };
+      s.invoices.push({ id: uid(), date: inv.date || today(), store: inv.store, total: inv.total, posted: true }); save(); close(); render(); toast('تحدّث المخزن'); marginAlerts(before); };
   });
 }
 
@@ -238,12 +248,13 @@ function vMoney(m) {
   const s = S(), bal = db.walletBalance(), inc = s.ledger.filter((l) => l.type === 'in').reduce((a, l) => a + l.amount, 0), out = s.ledger.filter((l) => l.type === 'out').reduce((a, l) => a + l.amount, 0);
   const done = s.orders.filter((o) => o.status === 'paid' || o.status === 'delivered'), rev = done.reduce((a, o) => a + (o.price || 0), 0), cost = done.reduce((a, o) => a + (orderCost(o)?.total || 0) * (o.qty || 1), 0);
   const low = done.filter((o) => { const c = orderCost(o); return c && E.margin(o.price, c.total) < s.settings.targetMargin - 10; });
-  m.innerHTML = header('المحفظة', 'ذمة الكعك المنفصلة') + `<div class="card"><div class="hint">الرصيد</div><div class="big num">${E.fmt(bal)}</div><div class="row"><div class="grow">دخل</div><b class="num" style="color:var(--success)">${E.fmt(inc)}</b></div><div class="row"><div class="grow">مشتريات مواد</div><b class="num">${E.fmt(out)}</b></div></div>
+  m.innerHTML = header('دفتر الكعك', 'حساب الكعك المنفصل — دفتر للمتابعة فقط، ما يحفظ فلوس') + `<div class="card"><div class="hint">الرصيد</div><div class="big num">${E.fmt(bal)}</div><div class="row"><div class="grow">دخل</div><b class="num" style="color:var(--success)">${E.fmt(inc)}</b></div><div class="row"><div class="grow">مشتريات مواد</div><b class="num">${E.fmt(out)}</b></div></div>
     <div style="display:flex;gap:10px"><button class="btn block" id="in">+ دخل</button><button class="btn ghost block" id="out">− مصروف</button></div>
+    ${capRadar()}
     <h2>الربح</h2><div class="card"><div class="row"><div class="grow">مبيعات مدفوعة</div><b class="num">${E.fmt(rev)}</b></div><div class="row"><div class="grow">تكلفة تقديرية</div><b class="num">${E.fmt(cost)}</b></div><div class="row"><b class="grow">الربح</b><b class="num">${E.fmt(rev - cost)} ${rev ? `(${Math.round(E.margin(rev, cost))}%)` : ''}</b></div>
     ${low.length ? `<span class="chip warn">${low.length} طلب ربحه أقل من هدفك</span>` : ''}</div><button class="btn ghost block" id="tips">نصائح لرفع الربح</button><div id="tipo"></div>
     <h2>الحركات</h2>${s.ledger.length ? [...s.ledger].reverse().slice(0, 30).map((l) => `<div class="swipe" data-l="${l.id}"><div class="act del">حذف</div><div class="front"><div class="row"><div class="grow"><div class="t">${esc(l.note)}</div><div class="s">${esc(l.date)}</div></div><b class="num" style="color:${l.type === 'in' ? 'var(--success)' : 'var(--ink)'}">${l.type === 'in' ? '+' : '−'}${E.fmt(l.amount)}</b></div></div></div>`).join('') : empty('💰', 'ما في حركات', '')}
-    <h2>الإعدادات</h2><div class="card"><button class="btn ghost block" id="set">الإعدادات والمساعد</button><br><br><button class="btn ghost block" id="exp">نسخة احتياطية</button></div>`;
+    <h2>الإعدادات</h2><div class="card"><button class="btn ghost block" id="set">الإعدادات والمساعد</button><br><br><button class="btn ghost block" id="exp">نسخة احتياطية كاملة (JSON)</button><br><br><button class="btn ghost block" id="csv">تصدير Excel (CSV)</button></div>`;
   m.querySelectorAll('[data-l]').forEach((el) => swipeRow(el, () => { s.ledger = s.ledger.filter((x) => x.id !== el.dataset.l); save(); render(); }));
   const mv = (type) => sheet(`<h2 style="margin-top:0">${type === 'in' ? 'دخل جديد' : 'مصروف'}</h2><label>المبلغ</label><input id="a" inputmode="decimal"><label>الوصف</label><input id="n"><br><button class="btn block" id="sv">حفظ</button>`, (sh, close) => ($('#sv', sh).onclick = () => { const a = num($('#a', sh).value); if (!a) return; s.ledger.push({ id: uid(), date: today(), type, amount: a, note: $('#n', sh).value || (type === 'in' ? 'دخل' : 'مصروف') }); save(); close(); render(); }));
   $('#in').onclick = () => mv('in'); $('#out').onclick = () => mv('out');
@@ -254,7 +265,25 @@ function vMoney(m) {
     if (online) try { tips.push(...(await api.advice({ rev, cost, margin: rev ? E.margin(rev, cost) : 0 })).tips); } catch {}
     $('#tipo').innerHTML = `<div class="card">${[...new Set(tips)].map((t) => `<div class="row">💡 <div class="grow">${esc(t)}</div></div>`).join('')}</div>`; };
   $('#exp').onclick = () => { const a = h(`<a download="uqiya-backup-${today()}.json"></a>`); a.href = URL.createObjectURL(new Blob([db.exportJSON()])); a.click(); };
-  $('#set').onclick = settingsSheet;
+  $('#set').onclick = settingsSheet; $('#csv').onclick = exportCSV;
+}
+function capRadar() {
+  const s = S(), d = new Date(), ym = d.toISOString().slice(0, 7), y = ym.slice(0, 4);
+  const sum = (f) => s.ledger.filter((l) => l.type === 'in' && f(l.date || '')).reduce((a, l) => a + l.amount, 0);
+  const mo = sum((x) => x.startsWith(ym)), yr = sum((x) => x.startsWith(y));
+  const bar = (v, cap, label) => { const p = Math.min(100, v / cap * 100), tone = p >= 90 ? 'var(--danger)' : p >= 70 ? 'var(--warn)' : 'var(--primary)'; return `<div class="row" style="display:block"><div style="display:flex"><div class="grow">${label}</div><span class="num">${E.fmt(v)} / ${E.fmt(cap)}</span></div><div class="bar" style="margin-top:6px"><i style="width:${p}%;background:${tone}"></i></div></div>`; };
+  const warn = mo >= 27000 || yr >= 168750 ? '<p class="hint" style="color:var(--danger)">قربتي من الحد — راجعي متطلبات السجل التجاري أو التسجيل الضريبي (برنامج تجسير / زاتكا)</p>' : '';
+  return `<h2>رادار الحدود النظامية</h2><div class="card">${bar(mo, 30000, 'دخل هذا الشهر (سقف الأسر المنتجة)')}${bar(yr, 187500, 'دخل هذي السنة (حد التسجيل الضريبي الاختياري)')}${warn}<p class="hint">تقديري من دخل الدفتر فقط. الأرقام من بنك التنمية وزاتكا — تأكدي منها عند الجهة.</p></div>`;
+}
+function exportCSV() {
+  const s = S(), q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`, tbl = (title, head, rows) => [title, head.map(q).join(','), ...rows.map((r) => r.map(q).join(','))].join('\n');
+  const out = [
+    tbl('الطلبات', ['العميل', 'الكيكة', 'المقاس', 'العدد', 'الموعد', 'السعر', 'العربون', 'الحالة', 'التكلفة', 'الربح %'], s.orders.map((o) => { const c = orderCost(o); return [o.customer, o.cakeName, o.cm, o.qty, o.due, o.price, o.deposit, (STATUS.find((x) => x[0] === o.status) || [])[1], c ? c.total : '', c ? Math.round(E.margin(o.price, c.total)) : '']; })),
+    tbl('الكيكات', ['الاسم', 'الشكل', 'المقاس', 'التكلفة', 'السعر', 'الربح %', 'المقترح'], s.recipes.map((r) => { const c = E.costCake(r, s.pantry, s.settings); return [r.name, shapeName[r.shape], r.baseCm, c.total, r.price, r.price ? Math.round(E.margin(r.price, c.total)) : '', E.suggestPrice(c.total, s.settings.targetMargin)]; })),
+    tbl('المخزن', ['المادة', 'الكمية', 'الوحدة', 'سعر الوحدة'], s.pantry.map((p) => [p.name, p.stock, UNIT[p.unit], p.costPer])),
+    tbl('الدفتر', ['التاريخ', 'النوع', 'المبلغ', 'الوصف'], s.ledger.map((l) => [l.date, l.type === 'in' ? 'دخل' : 'مصروف', l.amount, l.note])),
+  ].join('\n\n');
+  const a = h(`<a download="uqiya-${today()}.csv"></a>`); a.href = URL.createObjectURL(new Blob(['\ufeff' + out], { type: 'text/csv' })); a.click();
 }
 function settingsSheet() {
   const st = S().settings;
@@ -274,6 +303,8 @@ function demo() {
 
 // ---------- تشغيل ----------
 db.load(); navigator.storage?.persist?.();
+// ربط المساعد برابط واحد: ‎#pair=<رابط الخادم>|<الرمز>
+{ const m = location.hash.match(/pair=([^|]+)\|?(.*)$/); if (m) { const st = get().settings; st.apiUrl = decodeURIComponent(m[1]); st.token = decodeURIComponent(m[2] || ''); save(); history.replaceState(null, '', location.pathname); setTimeout(() => toast('تم ربط المساعد الذكي ✓'), 500); } }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 render();
 const ping = async () => { const o = online; online = await api.health(); if (o !== online && tab === 'home') render(); };
